@@ -1,0 +1,9 @@
+.env
+backend/.env
+backend/db.sqlite3
+backend/data/
+backend/media/
+backend/staticfiles/
+node_modules/
+.venv/
+__pycache__/

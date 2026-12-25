@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/media:/app/media
+      - staticfiles:/app/staticfiles
+    expose:
+      - "8000"
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    volumes:
+      - ./backend/media:/app/media:ro
+      - staticfiles:/app/staticfiles:ro
+
+volumes:
+  staticfiles:
