@@ -2,12 +2,15 @@ import hashlib
 import html
 import io
 import json
+import random
 import urllib.request
+
 from django.conf import settings
+from django.core import signing
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
-import random
-from django.core import signing
+
+Image.MAX_IMAGE_PIXELS = 25_000_000
 
 PALETTE = (
     ("#9C523B", "охра"),
@@ -29,11 +32,13 @@ def make_thread_identity(scope_key: str, client_ip: str) -> tuple[str, str]:
     num = int.from_bytes(digest[1:3], "big") % 100
     return f"атман·{num:02d}", color
 
+
 def make_captcha() -> dict:
     a = random.randint(2, 9)
     b = random.randint(1, 9)
     token = signing.dumps({"sum": a + b}, salt="trika-captcha")
     return {"question": f"{a} + {b} = ?", "token": token}
+
 
 def check_captcha(token: str, answer: str) -> bool:
     if not token or not str(answer).strip():
@@ -47,18 +52,18 @@ def check_captcha(token: str, answer: str) -> bool:
 
 def process_upload_image(uploaded_file) -> tuple[ContentFile, ContentFile]:
     """Пересохраняет картинку в WebP (стирает EXIF/GPS) и делает лёгкое превью."""
-    img = Image.open(uploaded_file)
-    img = ImageOps.exif_transpose(img).convert("RGB")
+    with Image.open(uploaded_file) as raw:
+        img = ImageOps.exif_transpose(raw)
+        if img.mode != "RGB":
+            img = img.convert("RGB")
 
-    full = img.copy()
-    full.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
-    full_buf = io.BytesIO()
-    full.save(full_buf, format="WEBP", quality=84, method=6)
+        img.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+        full_buf = io.BytesIO()
+        img.save(full_buf, format="WEBP", quality=84, method=4)
 
-    thumb = img.copy()
-    thumb.thumbnail((420, 420), Image.Resampling.LANCZOS)
-    thumb_buf = io.BytesIO()
-    thumb.save(thumb_buf, format="WEBP", quality=78, method=6)
+        img.thumbnail((420, 420), Image.Resampling.LANCZOS)
+        thumb_buf = io.BytesIO()
+        img.save(thumb_buf, format="WEBP", quality=78, method=4)
 
     return (
         ContentFile(full_buf.getvalue(), name="image.webp"),
