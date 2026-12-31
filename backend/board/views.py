@@ -16,13 +16,13 @@ from .serializers import (
     ThreadListSerializer,
 )
 from .services import (
+    check_captcha,
     format_new_post_notice,
+    make_captcha,
     make_thread_identity,
     notify_telegram_group,
     process_upload_image,
-    check_captcha,
-    make_captcha,
-    )
+)
 
 
 def get_client_ip(request) -> str:
@@ -39,6 +39,8 @@ class BoardListView(APIView):
 
 
 class BoardThreadsView(APIView):
+    authentication_classes = []
+    permission_classes = []
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request, slug: str):
@@ -100,6 +102,8 @@ class CaptchaView(APIView):
 
 
 class ThreadDetailView(APIView):
+    authentication_classes = []
+    permission_classes = []
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request, thread_id: int):
@@ -161,6 +165,8 @@ class ThreadDetailView(APIView):
 
 
 class BookListCreateView(APIView):
+    authentication_classes = []
+    permission_classes = []
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
@@ -179,8 +185,10 @@ class BookListCreateView(APIView):
         )
 
 
-
 class BookDetailView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
     def get(self, request, book_id: int):
         book = get_object_or_404(
             Book.objects.annotate(comments_count=Count("comments")), pk=book_id
